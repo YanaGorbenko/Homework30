@@ -26,12 +26,19 @@ const seed = [
       'Книга про створення веб-застосунків з використанням HTML, CSS та JavaScript.',
   },
 ];
+function getBooks() {
+  return JSON.parse(localStorage.getItem('books')) || [];
+}
+
+function setBooks(books) {
+  localStorage.setItem('books', JSON.stringify(books));
+}
 
 if (
   localStorage.getItem('books') === null ||
   localStorage.getItem('books') == '[]'
 ) {
-  localStorage.setItem('books', JSON.stringify(seed));
+  setBooks(seed);
 }
 
 const root = document.getElementById('root');
@@ -60,11 +67,9 @@ const bookInfo = document.createElement('div');
 bookInfo.className = 'book-info';
 bookContainer.appendChild(bookInfo);
 
-const books = JSON.parse(localStorage.getItem('books'));
-
 function renderBookList() {
   bookList.innerHTML = '';
-  books.forEach(book => {
+  getBooks().forEach(book => {
     const listItem = document.createElement('li');
     listItem.className = 'list-item';
     bookList.appendChild(listItem);
@@ -95,7 +100,7 @@ function renderBookList() {
 }
 
 function showBookDetails(idOfBook) {
-  const book = books.find(b => b.id === idOfBook);
+  const book = getBooks().find(b => b.id === idOfBook);
 
   if (book) {
     bookInfo.innerHTML = '';
@@ -225,9 +230,13 @@ function showAddBookForm() {
       form.insertBefore(errorMesageDescription, descriptionInput);
       isValid = false;
     }
+
+    const allBooks = getBooks();
     if (isValid) {
       const newId =
-        books.length > 0 ? Math.max(...books.map(book => book.id)) + 1 : 1;
+        allBooks.length > 0
+          ? Math.max(...getBooks().map(book => book.id)) + 1
+          : 1;
 
       const newBook = {
         id: newId,
@@ -237,8 +246,8 @@ function showAddBookForm() {
         description: descriptionInput.value.trim(),
       };
 
-      books.push(newBook);
-      localStorage.setItem('books', JSON.stringify(books));
+      allBooks.push(newBook);
+      setBooks(allBooks);
       renderBookList();
       message();
     }
@@ -246,13 +255,14 @@ function showAddBookForm() {
 }
 
 function deleteBook(bookID) {
-  const index = books.findIndex(book => book.id === bookID);
+  const index = getBooks().findIndex(book => book.id === bookID);
   if (index !== -1) {
-    books.splice(index, 1);
+    const allBooks = getBooks();
+    allBooks.splice(index, 1);
+    setBooks(allBooks);
+    renderBookList();
+    deleteMessage();
   }
-  localStorage.setItem('books', JSON.stringify(books));
-  renderBookList();
-  deleteMessage();
 }
 
 function deleteMessage() {
@@ -262,11 +272,10 @@ function deleteMessage() {
     message.className = 'message';
     message.textContent = 'Вітаю! Книга була успішно видалена зі списку)';
     bookInfo.appendChild(message);
-
-    setTimeout(() => {
-      bookInfo.innerHTML = '';
-    }, 3000);
   }, 1000);
+  setTimeout(() => {
+    bookInfo.innerHTML = '';
+  }, 3000);
 }
 
 function message() {
